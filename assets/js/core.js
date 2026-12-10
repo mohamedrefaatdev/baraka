@@ -88,6 +88,21 @@
   };
   function uName(u) { return u && S.lang === "en" && u.nameEn ? u.nameEn : (u ? u.name : ""); }
 
+  /* ---------- كتالوج المتجر (تعديلات الإدارة) ---------- */
+  var cat = read("catalog", null);
+  if (cat && cat.products && cat.products.length) B.products = cat.products;
+  if (cat && cat.offers && cat.offers.length) B.offers = cat.offers;
+  function saveCatalog() { write("catalog", { products: B.products, offers: B.offers }); }
+  function resetCatalog() { try { localStorage.removeItem(KEY + "catalog"); } catch (e) {} }
+  function nextId(c) {
+    var pre = String(c || "g").slice(0, 1), max = 0;
+    B.products.forEach(function (p) {
+      var m = String(p.id).match(/^[a-z](\d+)$/);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return pre + (max + 1);
+  }
+
   /* ---------- الطلبات ---------- */
   var DAY = 86400000;
   function seedOrders() {
@@ -169,6 +184,7 @@
     byId: byId, catById: catById, pName: pName, pUnit: pUnit, cName: cName, cNote: cNote, uName: uName,
     cartLines: cartLines, cartCount: cartCount, totals: totals, addToCart: addToCart, setQty: setQty,
     saveCart: saveCart, saveOrders: saveOrders, saveUser: saveUser, toast: toast, DEMO: DEMO, addr: addr,
+    saveCatalog: saveCatalog, resetCatalog: resetCatalog, nextId: nextId, catList: function () { return B.categories; },
     paintCart: paintCart, $: $, $$: $$
   };
 })();
