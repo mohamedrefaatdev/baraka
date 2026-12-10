@@ -136,7 +136,8 @@ ul{padding:0;list-style:none}
 .cat__body{padding:16px 14px 14px}
 .cat__name{font-weight:600;font-size:15px}
 .cat__note{font-size:12.5px;color:var(--muted);margin-top:2px}
-.cat__count{font-size:12px;color:var(--green);font-weight:600;margin-top:8px}
+.cat__count{display:inline-flex;align-items:baseline;gap:5px;margin-top:10px;padding:4px 11px;border-radius:999px;background:#eef4ee;border:1px solid #d9e6d9;color:var(--green);font-size:12.5px;font-weight:600;line-height:1}
+.cat__count b{font-size:15px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums}
 
 /* ---------- المنتجات ---------- */
 .prods{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
