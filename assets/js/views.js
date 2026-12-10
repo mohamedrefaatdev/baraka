@@ -1,550 +1,207 @@
-/* سوبر ماركت البركة — الصفحات والتوجيه */
+/* سوبر ماركت البركة — الواجهة: الهيدر والفوتر والأقسام والصفحات */
 (function () {
   "use strict";
-  var U = window.BARAKA_UI, B = window.BARAKA, S = U.S;
-  var money = U.money, esc = U.esc, byId = U.byId, catById = U.catById;
-  var productCard = U.productCard, toast = U.toast;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var U = window.BARAKA_UI, B = U.B, S = U.S;
+  var t = U.t, esc = U.esc, icon = U.icon, money = U.money, num = U.num;
+  var pName = U.pName, pUnit = U.pUnit, cName = U.cName, cNote = U.cNote, byId = U.byId, catById = U.catById;
+  var $ = U.$, $$ = U.$$;
   var main = $("#main");
 
   var STATUS = {
-    received: { label: "تم استلام الطلب", pill: "received", next: "paid", nextLabel: "تأكيد الدفع" },
-    paid:     { label: "تم تأكيد الدفع", pill: "paid", next: "out", nextLabel: "خرج للتوصيل" },
-    out:      { label: "في الطريق إليك", pill: "out", next: "done", nextLabel: "تم التسليم" },
-    done:     { label: "تم التسليم", pill: "done", next: null }
+    received: { ar: "تم استلام الطلب", en: "Order received", pill: "received", next: "paid" },
+    paid: { ar: "تم تأكيد الدفع", en: "Payment confirmed", pill: "paid", next: "out" },
+    out: { ar: "في الطريق إليك", en: "Out for delivery", pill: "out", next: "done" },
+    done: { ar: "تم التسليم", en: "Delivered", pill: "done", next: null }
   };
   var FLOW = ["received", "paid", "out", "done"];
+  function stLabel(k) { return t(STATUS[k].ar, STATUS[k].en); }
+  function nextLabel(k) {
+    return { received: t("تأكيد الدفع", "Confirm payment"), paid: t("خرج للتوصيل", "Out for delivery"), out: t("تم التسليم", "Mark delivered") }[k] || "";
+  }
+  function payLabel(p) { return p === "instapay" ? t("إنستاباي", "InstaPay") : t("واتساب / عند التسليم", "WhatsApp / on delivery"); }
 
   function when(iso) {
     var d = new Date(iso), now = new Date();
-    var same = d.toDateString() === now.toDateString();
-    var t = d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
-    if (same) return "النهاردة " + t;
-    var y = new Date(now.getTime() - 86400000);
-    if (d.toDateString() === y.toDateString()) return "امبارح " + t;
-    return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " · " + t;
+    var loc = S.lang === "en" ? "en-GB" : "ar-EG";
+    var time = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return t("النهاردة ", "Today ") + time;
+    if (d.toDateString() === new Date(now.getTime() - 86400000).toDateString()) return t("امبارح ", "Yesterday ") + time;
+    return d.toLocaleDateString(loc, { day: "numeric", month: "long" }) + " · " + time;
   }
-  function statusPill(st) { var s = STATUS[st] || STATUS.received; return '<span class="pill pill--' + s.pill + '">' + s.label + "</span>"; }
-  function payLabel(p) { return p === "instapay" ? "إنستاباي" : "واتساب / عند التسليم"; }
-
+  function statusPill(st) { return '<span class="pill pill--' + STATUS[st].pill + '">' + stLabel(st) + "</span>"; }
   function track(st) {
     var idx = FLOW.indexOf(st);
     return '<div class="track">' + FLOW.map(function (k, i) {
       return '<div class="track__step' + (i <= idx ? " is-done" : "") + '">' +
         '<span class="track__dot">' + (i <= idx ? "✓" : "") + "</span>" +
-        '<span class="track__lbl">' + STATUS[k].label + "</span></div>";
+        '<span class="track__lbl">' + stLabel(k) + "</span></div>";
     }).join("") + "</div>";
   }
 
-  /* ---------------- السلة ---------------- */
-  function viewCart() {
-    var t = U.totals();
-    if (!t.lines.length) {
-      return '<section class="page wrap"><nav class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>السلة</span></nav>' +
-        '<div class="panel"><div class="empty"><div class="empty__ic">' + U.icon("basket",34) + '</div><h3>السلة فاضية</h3>' +
-        '<p>اختار من الأقسام اللي تحت وابدأ الطلب.</p>' +
-        '<a class="btn btn--primary btn--sm" style="margin-top:14px" href="#/categories">اتفرج على الأقسام</a></div></div></section>';
-    }
-    var rows = t.lines.map(function (l) {
-      return '<div class="citem">' +
-        '<span class="citem__ic">' + U.icon((U.catById(l.p.cat)||{}).icon, 20) + "</span>" +
-        '<div><p class="citem__name">' + esc(l.p.name) + '</p><p class="citem__unit">' + esc(l.p.unit) + " · " + money(l.p.price) + "</p></div>" +
-        '<div class="qty"><button type="button" data-qty="' + l.p.id + '" data-step="-1" aria-label="قلّل">−</button>' +
-          "<span>" + l.qty + "</span>" +
-          '<button type="button" data-qty="' + l.p.id + '" data-step="1" aria-label="زوّد">+</button></div>' +
-        '<p class="citem__price">' + money(l.p.price * l.qty) + "</p>" +
-        '<button class="citem__del" type="button" data-del="' + l.p.id + '" aria-label="امسح ' + esc(l.p.name) + '">✕</button>' +
+  /* ---------- الشريط العلوي والهيدر ---------- */
+  function paintTop() {
+    $("#app-top").innerHTML =
+      '<div class="topbar"><div class="wrap topbar__in">' +
+        '<p class="topbar__note"><span class="dot"></span> ' + t("توصيل داخل المنصورة في خلال ٤٥ دقيقة", "Delivery inside Mansoura within 45 minutes") +
+          ' <span class="topbar__more">· ' + t("التوصيل مجاني للطلبات فوق ٢٥٠ ج.م", "Free delivery over 250 EGP") + "</span></p>" +
+        '<a class="topbar__call" href="tel:+20' + B.brand.phone.slice(1) + '">' + t(B.brand.phoneAr, B.brand.phone) + "</a>" +
+      "</div></div>";
+  }
+
+  function paintHead() {
+    var head = $("#head");
+    var other = S.lang === "en" ? "عربي" : "EN";
+    head.innerHTML =
+      '<div class="wrap head__in">' +
+        '<a class="brand" href="#/">' +
+          '<span class="brand__mark" aria-hidden="true">' +
+            '<svg viewBox="0 0 48 48" width="40" height="40"><rect width="48" height="48" rx="13" fill="#0d4a2e"/><path d="M11 16h26l-3.4 19H14.4z" fill="none" stroke="#f4a62a" stroke-width="2.6" stroke-linejoin="round"/><path d="M18 16a6 6 0 0 1 12 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>' +
+          "</span>" +
+          '<span class="brand__text"><span class="brand__name">' + t(B.brand.name, B.brand.nameEn) + "</span>" +
+            '<span class="brand__sub">' + t(B.brand.tagline, B.brand.taglineEn) + "</span></span>" +
+        "</a>" +
+        '<form class="search" id="search-form" role="search">' +
+          '<label class="sr" for="search-input">' + t("دوّر على منتج", "Search for a product") + "</label>" +
+          '<input id="search-input" type="search" name="q" placeholder="' + t("دوّر على منتج… لبن، أرز، آيس كريم", "Search a product… milk, rice, ice cream") + '" autocomplete="off">' +
+          '<button type="submit" aria-label="' + t("ابحث", "Search") + '">' + icon("search", 19) + "</button>" +
+        "</form>" +
+        '<nav class="head__nav" aria-label="' + t("روابط المتجر", "Store links") + '">' +
+          '<a href="#/categories">' + t("الأقسام", "Aisles") + "</a>" +
+          '<a href="#/offers">' + t("العروض", "Offers") + "</a>" +
+          '<a href="#/account" id="nav-account">' + t("دخول", "Sign in") + "</a>" +
+        "</nav>" +
+        '<button class="lang" type="button" id="lang-btn" aria-label="' + t("Switch to English", "التبديل للعربية") + '">' + other + "</button>" +
+        '<a class="cartbtn" href="#/cart" aria-label="' + t("سلة الطلبات", "Shopping cart") + '">' + icon("basket", 20) +
+          '<span class="cartbtn__txt">' + t("السلة", "Cart") + '</span><span class="cartbtn__count" id="cart-count" hidden>0</span></a>' +
       "</div>";
-    }).join("");
-
-    var loyaltyHint = "";
-    if (S.user && S.user.loyalty) {
-      if (t.discount > 0) loyaltyHint = '<p class="sum__hint">عرض العميل الدايم اتفعّل: خصم ' + money(t.discount) + " على الطلب.</p>";
-      else if (t.subtotal < 300) loyaltyHint = '<p class="sum__hint">عرض العميل الدايم: زوّد ' + money(300 - t.subtotal) + " وتاخد خصم ١٠٪ على الطلب كله.</p>";
-    }
-    var feeHint = t.fee === 0 ? '<p class="sum__hint">التوصيل مجاني لأن الطلب فوق ' + money(B.brand.delivery.freeOver) + ".</p>"
-      : '<p class="sum__hint">لو زوّدت ' + money(B.brand.delivery.freeOver - t.subtotal) + " التوصيل يبقى مجاني.</p>";
-
-    var pre = S.user && S.user.role === "customer" ? S.user : null;
-    return '' +
-      '<section class="page wrap">' +
-        '<nav class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>السلة</span></nav>' +
-        '<div class="page__head"><div><h1 class="page__title">سلة الطلبات</h1>' +
-          '<p class="page__sub">' + U.cartCount() + " منتج · التوصيل في ٤٥ دقيقة داخل المنصورة</p></div>" +
-          '<a class="btn btn--ghost btn--sm" href="#/categories">زوّد حاجة تانية</a></div>' +
-        '<div class="grid-2">' +
-          '<div>' +
-            '<div class="panel"><div class="panel__head"><p class="panel__title">الطلب</p></div>' +
-              '<div class="panel__body"><div class="cartlist">' + rows + "</div></div></div>" +
-            '<div class="panel" style="margin-top:18px"><div class="panel__head"><p class="panel__title">بيانات التوصيل والدفع</p></div>' +
-              '<div class="panel__body"><form id="checkout">' +
-                '<div class="fields-2">' +
-                  '<div class="field"><label for="ck-name">الاسم</label><input id="ck-name" name="name" required value="' + esc(pre ? pre.name : "") + '" placeholder="اسمك"></div>' +
-                  '<div class="field"><label for="ck-phone">رقم الموبايل</label><input id="ck-phone" name="phone" required inputmode="tel" value="' + esc(pre ? pre.phone : "") + '" placeholder="01xxxxxxxxx"></div>' +
-                "</div>" +
-                '<div class="field"><label for="ck-addr">العنوان بالتفصيل</label><textarea id="ck-addr" name="address" required placeholder="الشارع، رقم العمارة، الدور، علامة مميزة">' + esc(pre ? "شارع الترعة، عمارة ١٢، الدور التالت — المنصورة" : "") + "</textarea></div>" +
-                '<div class="field"><label for="ck-notes">ملاحظات (اختياري)</label><input id="ck-notes" name="notes" placeholder="مثال: من غير كيس بلاستيك، اتصل قبل الوصول"></div>' +
-                '<div class="field"><label>طريقة الدفع</label>' +
-                  '<div class="paychoice">' +
-                    '<label class="payopt is-on"><input type="radio" name="pay" value="instapay" checked>' +
-                      '<span><span class="payopt__t">إنستاباي</span><span class="payopt__d">تحوّل على ' + esc(B.brand.instapay) + ' وتبعت صورة التحويل على واتساب</span></span></label>' +
-                    '<label class="payopt"><input type="radio" name="pay" value="whatsapp">' +
-                      '<span><span class="payopt__t">واتساب / عند التسليم</span><span class="payopt__d">نكلمك على واتساب ونأكد الطلب، والدفع عند الاستلام</span></span></label>' +
-                  "</div></div>" +
-                '<button class="btn btn--primary btn--block" type="submit" style="margin-top:6px">أكّد الطلب · ' + money(t.total) + "</button>" +
-                '<p class="field__hint" style="margin-top:10px">بالضغط على «أكّد الطلب» الطلب بيوصل للفرع على طول، وبيبدأ التحضير.</p>' +
-              "</form></div></div>" +
-          "</div>" +
-          '<aside class="panel sticky"><div class="panel__head"><p class="panel__title">ملخص الطلب</p></div>' +
-            '<div class="panel__body"><div class="sum">' +
-              '<div class="sum__row"><span>الإجمالي قبل التوصيل</span><b>' + money(t.subtotal) + "</b></div>" +
-              '<div class="sum__row"><span>التوصيل</span><b>' + (t.fee === 0 ? "مجاني" : money(t.fee)) + "</b></div>" +
-              (t.discount ? '<div class="sum__row"><span>خصم العميل الدايم</span><b>− ' + money(t.discount) + "</b></div>" : "") +
-              '<div class="sum__row sum__row--total"><span>الإجمالي</span><span>' + money(t.total) + "</span></div>" +
-            "</div>" + feeHint + loyaltyHint +
-            '<p class="field__hint" style="margin-top:14px">الطلب بيوصلك في خلال ' + B.brand.delivery.minutes + " دقيقة. لو حاجة ناقصة، بنكلمك قبل ما الطلب يخرج.</p>" +
-            "</div></aside>" +
-        "</div>" +
-      "</section>";
   }
 
-  function placeOrder(form) {
-    var t = U.totals();
-    if (!t.lines.length) return;
-    var data = new FormData(form);
-    var maxN = S.orders.reduce(function (m, o) {
-      var n = parseInt(String(o.code).replace(/\D/g, ""), 10);
-      return isNaN(n) ? m : Math.max(m, n);
-    }, 1050);
-    var order = {
-      code: "BR-" + (maxN + 1),
-      customerId: S.user ? S.user.id : "guest",
-      name: String(data.get("name") || "").trim(),
-      phone: String(data.get("phone") || "").trim(),
-      address: String(data.get("address") || "").trim(),
-      notes: String(data.get("notes") || "").trim(),
-      items: t.lines.map(function (l) { return { id: l.p.id, name: l.p.name, unit: l.p.unit, price: l.p.price, qty: l.qty }; }),
-      subtotal: t.subtotal, fee: t.fee, discount: t.discount, total: t.total,
-      payment: String(data.get("pay") || "instapay"),
-      status: "received", ready: false, createdAt: new Date().toISOString()
-    };
-    S.orders.unshift(order);
-    U.saveOrders();
-    S.cart = {}; U.saveCart();
-    location.hash = "#/order/" + order.code;
+  function paintFoot() {
+    var links = B.categories.map(function (c) { return '<li><a href="#/c/' + c.id + '">' + esc(cName(c)) + "</a></li>"; }).join("");
+    $("#app-foot").innerHTML =
+      '<div class="wrap foot__in">' +
+        '<div class="foot__col foot__col--brand"><p class="foot__name">' + t(B.brand.name, B.brand.nameEn) + "</p>" +
+          '<p class="foot__line">' + t("بقالة الحي اللي بتوصل لباب البيت. ألبان وأجبان، حلاوة وحلويات، مجمدات وآيس كريم، وكل حاجة ناقصة في المطبخ.",
+            "The neighbourhood grocery that comes to your door. Dairy and cheese, halva and sweets, frozen and ice cream, and everything the kitchen is missing.") + "</p>" +
+          '<p class="foot__line">' + t("التوصيل داخل المنصورة في خلال ٤٥ دقيقة، من ٩ الصبح لحد ١٢ بالليل.",
+            "Delivery inside Mansoura within 45 minutes, from 9 am to midnight.") + "</p></div>" +
+        '<div class="foot__col"><p class="foot__title">' + t("الأقسام", "Aisles") + '</p><ul class="foot__list">' + links +
+          '<li><a href="#/offers">' + t("عروض النهاردة", "Today's offers") + "</a></li></ul></div>" +
+        '<div class="foot__col"><p class="foot__title">' + t("تواصل", "Contact") + '</p><ul class="foot__list">' +
+          '<li><a href="tel:+20' + B.brand.phone.slice(1) + '">' + t(B.brand.phoneAr, B.brand.phone) + "</a></li>" +
+          '<li><a href="https://wa.me/' + B.brand.whatsapp + '" target="_blank" rel="noopener">' + t("واتساب المتجر", "WhatsApp the store") + "</a></li>" +
+          '<li><a href="#/how">' + t("طريقة الطلب والتوصيل", "Ordering and delivery") + "</a></li>" +
+          '<li><a href="#/login">' + t("دخول الحساب", "Sign in") + "</a></li></ul></div>" +
+        '<div class="foot__col"><p class="foot__title">' + t("المتجر", "The shop") + '</p><ul class="foot__list">' +
+          "<li>" + esc(t("شارع الترعة، أمام مسجد النور", "El Teraa St., in front of El Nour Mosque")) + "</li>" +
+          "<li>" + esc(t("المنصورة، الدقهلية", "Mansoura, Dakahlia")) + "</li>" +
+          "<li>" + esc(t(B.brand.hours, B.brand.hoursEn)) + "</li></ul></div>" +
+      "</div>" +
+      '<div class="wrap foot__base"><span>© 2026 ' + t(B.brand.name, B.brand.nameEn) + "</span>" +
+        "<span>" + t("الأسعار بالجنيه المصري، وتتغيّر مع السوق.", "Prices in Egyptian pounds and follow the market.") + "</span></div>";
   }
 
-  /* ---------------- تأكيد الطلب ---------------- */
-  function viewOrder(code) {
-    var o = S.orders.filter(function (x) { return x.code === code; })[0];
-    if (!o) return U.viewNotFound();
-    var items = o.items.map(function (i) {
-      return '<div class="done__row"><span>' + esc(i.name) + " × " + i.qty + '</span><b>' + money(i.price * i.qty) + "</b></div>";
-    }).join("");
-    var payNote = o.payment === "instapay"
-      ? '<div class="note">حوّل ' + money(o.total) + " على إنستاباي: <b>" + esc(B.brand.instapay) + '</b> — وبعدها ابعت صورة التحويل على واتساب واكتب رقم الطلب <b>' + o.code + "</b>. الطلب بيخرج أول ما التحويل يتأكد.</div>"
-      : '<div class="note note--info">طلبك محتاج تأكيد على واتساب. اضغط الزرار تحت وهنبعتلك تفاصيل الطلب، والدفع عند التسليم.</div>';
-    var waText = "السلام عليكم، طلب رقم " + o.code + " من سوبر ماركت البركة:\n" +
-      o.items.map(function (i) { return "- " + i.name + " × " + i.qty; }).join("\n") +
-      "\nالإجمالي: " + money(o.total) + "\nالاسم: " + o.name + "\nالعنوان: " + o.address;
-    return '' +
-      '<section class="page wrap"><div class="done">' +
-        '<div class="done__ic" aria-hidden="true">✓</div>' +
-        '<h1 class="done__t">وصلنا طلبك</h1>' +
-        '<p class="done__d">طلب رقم <b>' + o.code + "</b> — " + statusPill(o.status) + "</p>" +
-        '<div class="panel done__box"><div class="panel__body">' +
-          payNote +
-          '<div class="done__row"><span>الاسم</span><b>' + esc(o.name) + "</b></div>" +
-          '<div class="done__row"><span>الموبايل</span><b dir="ltr">' + esc(o.phone) + "</b></div>" +
-          '<div class="done__row"><span>العنوان</span><b>' + esc(o.address) + "</b></div>" +
-          '<div class="done__row"><span>الدفع</span><b>' + payLabel(o.payment) + "</b></div>" +
-          items +
-          '<div class="done__row"><span>التوصيل</span><b>' + (o.fee ? money(o.fee) : "مجاني") + "</b></div>" +
-          (o.discount ? '<div class="done__row"><span>خصم العميل الدايم</span><b>− ' + money(o.discount) + "</b></div>" : "") +
-          '<div class="done__row" style="font-size:16px"><span>الإجمالي</span><b>' + money(o.total) + "</b></div>" +
-        "</div></div>" +
-        '<div class="done__acts">' +
-          '<a class="btn btn--wa" href="https://wa.me/' + B.brand.whatsapp + "?text=" + encodeURIComponent(waText) + '" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>' +
-          '<a class="btn btn--ghost" href="#/account">تابع الطلب من حسابي</a>' +
-          '<a class="btn btn--primary" href="#/">كمّل تسوق</a>' +
-        "</div>" +
-      "</div></section>";
+  /* ---------- الكروت ---------- */
+  function productCard(p) {
+    var tag = S.lang === "en" && p.tagEn ? p.tagEn : p.tag;
+    return '<article class="prod">' +
+      (p.tag ? '<span class="prod__badge">' + esc(tag) + "</span>" : "") +
+      '<div class="prod__top"><span class="prod__ic prod__ic--' + p.cat + '">' + icon((catById(p.cat) || {}).icon, 21) + "</span>" +
+        '<div><h3 class="prod__name">' + esc(pName(p)) + '</h3><p class="prod__unit">' + esc(pUnit(p)) + "</p></div></div>" +
+      '<div class="prod__foot"><p class="prod__price"><span class="prod__now">' + money(p.price) + "</span>" +
+        (p.old ? '<span class="prod__old">' + money(p.old) + "</span>" : "") + "</p>" +
+        '<button class="add" data-add="' + p.id + '" aria-label="' + esc(t("أضف ", "Add ") + pName(p)) + '">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>' +
+      "</div></article>";
   }
 
-  /* ---------------- الدخول ---------------- */
-  function viewLogin() {
-    var accounts = [
-      { k: "c1", t: "حساب عميل", d: "أحمد سمير · عنده طلبات قديمة وحالة كل طلب", ic: "user" },
-      { k: "a1", t: "حساب الإدارة", d: "إدارة البركة · بتتابع الطلبات وتغيّر حالتها", ic: "box" },
-      { k: "s1", t: "حساب موظف الفرع", d: "محمود عبد الله · بيشوف الطلبات ويجهّزها", ic: "store" }
-    ].map(function (a) {
-      return '<button class="acc" type="button" data-login="' + a.k + '">' +
-        '<span class="acc__av">' + U.icon(a.ic, 19) + "</span>" +
-        '<span><span class="acc__t">' + a.t + '</span><span class="acc__d">' + a.d + "</span></span>" +
-        '<span class="acc__go" aria-hidden="true">←</span></button>';
-    }).join("");
-
-    return '' +
-      '<section class="page wrap"><div class="auth">' +
-        '<div class="auth__card">' +
-          '<h1 class="auth__title">ادخل على حسابك</h1>' +
-          '<p class="auth__sub">اختار حساب من الحسابات الجاهزة على المتجر، وتشوف طلباتك أو تدير طلبات الفرع.</p>' +
-          '<div class="accounts">' + accounts + "</div>" +
-          '<div class="sep">أو اعمل حساب جديد</div>' +
-          '<form id="signup">' +
-            '<div class="field"><label for="su-name">الاسم</label><input id="su-name" name="name" required placeholder="اسمك"></div>' +
-            '<div class="field"><label for="su-phone">رقم الموبايل</label><input id="su-phone" name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
-            '<div class="field"><label for="su-addr">العنوان</label><input id="su-addr" name="address" placeholder="الشارع والعمارة"></div>' +
-            '<button class="btn btn--primary btn--block" type="submit">اعمل حساب وابدأ الطلب</button>' +
-          "</form>" +
-        "</div>" +
-        '<aside class="auth__card" style="background:linear-gradient(160deg,#0d4a2e,#16643f);color:#fff;border:0">' +
-          '<h2 class="auth__title" style="color:#fff">ليه تعمل حساب؟</h2>' +
-          '<p class="auth__sub" style="color:rgba(255,255,255,.78)">الحساب بيخلّي الطلب أسرع، وبيخليك تشوف كل طلب وحالته في أي وقت.</p>' +
-          '<ul class="visit__list" style="color:#eaf4ee">' +
-            '<li><span class="visit__ic">' + U.icon("box",18) + '</span><div><p class="auth__li-t">سجل طلباتك</p><p class="auth__li-d">كل طلب بتاريخه وحالته من الاستلام لحد التسليم.</p></div></li>' +
-            '<li><span class="visit__ic">' + U.icon("basket",18) + '</span><div><p class="auth__li-t">إعادة الطلب</p><p class="auth__li-d">ترجع تطلب نفس الحاجة بضغطة واحدة.</p></div></li>' +
-            '<li><span class="visit__ic">' + U.icon("star",18) + '</span><div><p class="auth__li-t">عرض العميل الدايم</p><p class="auth__li-d">خصم ١٠٪ على الطلبات فوق ٣٠٠ ج.م للعملاء المنتظمين.</p></div></li>' +
-          "</ul>" +
-        "</aside>" +
-      "</div></section>";
+  function categoryCard(c) {
+    var n = B.products.filter(function (p) { return p.cat === c.id; }).length;
+    return '<a class="cat" href="#/c/' + c.id + '">' +
+      '<div class="cat__img"><img src="' + c.img + '" alt="' + esc(cName(c)) + '" loading="lazy" width="600" height="450">' +
+        '<span class="cat__ic cat__ic--' + c.id + '">' + icon(c.icon, 18) + "</span></div>" +
+      '<div class="cat__body"><p class="cat__name">' + esc(cName(c)) + '</p><p class="cat__note">' + esc(cNote(c)) + "</p>" +
+        '<p class="cat__count">' + t(num(n) + " منتج", num(n) + (n === 1 ? " product" : " products")) + "</p></div></a>";
   }
 
-  function loginAs(k) {
-    var u = U.DEMO[k];
-    if (!u) return;
-    S.user = u; U.saveUser(); U.paintCart();
-    toast("أهلا <b>" + esc(u.name) + "</b>");
-    location.hash = u.role === "customer" ? "#/account" : (u.role === "admin" ? "#/admin" : "#/staff");
-  }
-
-  function logout() {
-    S.user = null; U.saveUser(); U.paintCart();
-    toast("خرجت من الحساب");
-    location.hash = "#/";
-  }
-
-  /* ---------------- حساب العميل ---------------- */
-  function viewAccount() {
-    if (!S.user) { location.hash = "#/login"; return ""; }
-    if (S.user.role === "admin") { location.hash = "#/admin"; return ""; }
-    if (S.user.role === "staff") { location.hash = "#/staff"; return ""; }
-    var mine = S.orders.filter(function (o) { return o.customerId === S.user.id; });
-    var cards = mine.map(function (o) {
-      return '<article class="order-card">' +
-        '<div class="order-card__head"><span class="order-card__code">' + o.code + "</span>" +
-          statusPill(o.status) + '<span class="order-card__date">' + when(o.createdAt) + "</span>" +
-          '<span class="order-card__total">' + money(o.total) + "</span></div>" +
-        '<div class="order-card__body">' +
-          '<p class="order-card__items">' + o.items.map(function (i) { return esc(i.name) + " × " + i.qty; }).join(" · ") + "</p>" +
-          track(o.status) +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">' +
-            '<a class="btn btn--ghost btn--sm" href="#/order/' + o.code + '">تفاصيل الطلب</a>' +
-            '<button class="btn btn--primary btn--sm" type="button" data-reorder="' + o.code + '">اطلب نفس الطلب تاني</button>' +
-          "</div>" +
-        "</div></article>";
-    }).join("");
-    return '' +
-      '<section class="page wrap">' +
-        '<div class="page__head"><div class="hello">' +
-          '<span class="hello__av">' + esc(S.user.name.slice(0, 1)) + "</span>" +
-          '<div><p class="hello__t">أهلا، ' + esc(S.user.name) + '</p><p class="hello__d">' + esc(S.user.phone) + " · عميل في البركة</p></div></div>" +
-          '<button class="btn btn--ghost btn--sm" type="button" data-logout>خروج</button></div>' +
-        '<div class="grid-2">' +
-          "<div>" +
-            '<div class="panel"><div class="panel__head"><p class="panel__title">طلباتي (' + mine.length + ")</p>" +
-              '<a class="sect__link" href="#/categories">اطلب تاني <span aria-hidden="true">←</span></a></div>' +
-              '<div class="panel__body"><div class="orders">' + (cards || '<div class="empty"><div class="empty__ic">' + U.icon("box",34) + '</div><h3>مفيش طلبات لسه</h3><p>أول طلب ليك هيظهر هنا بحالته.</p></div>') + "</div></div></div>" +
-          "</div>" +
-          '<aside class="sticky">' +
-            '<div class="loyal"><p class="loyal__k">عرض العميل الدايم</p>' +
-              '<p class="loyal__t">خصم ١٠٪ على كل طلب فوق ٣٠٠ ج.م</p>' +
-              '<p class="loyal__d">لأنك بتطلب مننا باستمرار. الخصم بيتحسب لوحده في السلة، مش محتاج كود.</p>' +
-              '<p class="loyal__code">عميل منتظم · المستوى التاني</p></div>' +
-            '<div class="panel" style="margin-top:16px"><div class="panel__body">' +
-              '<p class="panel__title" style="margin-bottom:8px">طلباتك باختصار</p>' +
-              '<div class="sum">' +
-                '<div class="sum__row"><span>إجمالي الطلبات</span><b>' + mine.length + "</b></div>" +
-                '<div class="sum__row"><span>طلبات في الطريق</span><b>' + mine.filter(function (o) { return o.status === "out"; }).length + "</b></div>" +
-                '<div class="sum__row"><span>إجمالي المشتريات</span><b>' + money(mine.reduce(function (s, o) { return s + o.total; }, 0)) + "</b></div>" +
-              "</div></div></div>" +
-          "</aside>" +
-        "</div>" +
-      "</section>";
-  }
-
-  /* ---------------- الإدارة ---------------- */
-  var adminFilter = "all";
-  function viewAdmin() {
-    if (!S.user) { location.hash = "#/login"; return ""; }
-    if (S.user.role !== "admin") { location.hash = "#/account"; return ""; }
-    var all = S.orders;
-    var live = all.filter(function (o) { return o.status !== "done"; });
-    var today = all.filter(function (o) { return new Date(o.createdAt).toDateString() === new Date().toDateString(); });
-    var sales = all.filter(function (o) { return o.status !== "received"; }).reduce(function (s, o) { return s + o.total; }, 0);
-    var list = adminFilter === "all" ? all : all.filter(function (o) { return o.status === adminFilter; });
-
-    var stats = '<div class="stats">' +
-      '<div class="stat"><p class="stat__k">طلبات النهاردة</p><p class="stat__v">' + today.length + "</p></div>" +
-      '<div class="stat"><p class="stat__k">طلبات لسه مفتوحة</p><p class="stat__v">' + live.length + "</p></div>" +
-      '<div class="stat"><p class="stat__k">إجمالي المبيعات</p><p class="stat__v">' + money(sales) + "</p></div>" +
-      '<div class="stat"><p class="stat__k">متوسط الطلب</p><p class="stat__v">' + money(all.length ? Math.round(all.reduce(function (s, o) { return s + o.total; }, 0) / all.length) : 0) + "</p></div>" +
-      "</div>";
-
-    var chips = [["all", "الكل"], ["received", "تم الاستلام"], ["paid", "مدفوع"], ["out", "في الطريق"], ["done", "تم التسليم"]]
-      .map(function (c) {
-        return '<button class="chip' + (adminFilter === c[0] ? " is-on" : "") + '" type="button" data-filter="' + c[0] + '">' + c[1] + "</button>";
-      }).join("");
-
-    var rows = list.map(function (o) {
-      var st = STATUS[o.status];
-      return '<div class="ordrow">' +
-        '<div><p class="ordrow__id">' + o.code + " " + statusPill(o.status) + "</p>" +
-          '<p class="ordrow__cust">' + esc(o.name) + " · " + esc(o.phone) + " · " + when(o.createdAt) + "</p>" +
-          '<p class="ordrow__cust">' + esc(o.address) + "</p></div>" +
-        '<div class="ordrow__items">' + o.items.map(function (i) { return esc(i.name) + " × " + i.qty; }).join("<br>") + "</div>" +
-        '<div><p class="ordrow__sum">' + money(o.total) + "</p><p class=\"ordrow__cust\">" + payLabel(o.payment) + "</p></div>" +
-        '<div class="ordrow__acts">' +
-          (st.next ? '<button class="mini mini--go" type="button" data-status="' + o.code + '">' + st.nextLabel + "</button>" : '<span class="pill pill--done">مقفول</span>') +
-          (o.status === "out" ? '<button class="mini" type="button" data-ready="' + o.code + '">' + (o.ready ? "جاهز ✓" : "تم التجهيز") + "</button>" : "") +
+  /* ---------- الكاروسيل ---------- */
+  function carousel() {
+    var slides = B.offers.map(function (o, i) {
+      var title = S.lang === "en" ? o.titleEn : o.title;
+      var sub = S.lang === "en" ? o.subEn : o.sub;
+      var kicker = S.lang === "en" ? o.kickerEn : o.kicker;
+      var cta = S.lang === "en" ? o.ctaEn : o.cta;
+      return '<div class="slide" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + " / " + B.offers.length + '">' +
+        '<img class="slide__img" src="' + o.img + '" alt="" ' + (i === 0 ? "" : 'loading="lazy"') + ' width="1600" height="686">' +
+        '<div class="slide__body"><p class="slide__kicker">' + esc(kicker) + "</p>" +
+          '<h2 class="slide__title">' + esc(title) + '</h2><p class="slide__sub">' + esc(sub) + "</p>" +
+          '<a class="slide__cta" href="' + o.href + '">' + esc(cta) +
+            '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>' +
         "</div></div>";
     }).join("");
-
-    return '' +
-      '<section class="page wrap">' +
-        '<div class="page__head"><div><h1 class="page__title">طلبات الفرع</h1>' +
-          '<p class="page__sub">كل طلب جاي من الموقع، وحالته، والخطوة اللي بعدها.</p></div>' +
-          '<div style="display:flex;gap:8px"><a class="btn btn--ghost btn--sm" href="#/">المتجر</a>' +
-          '<button class="btn btn--ghost btn--sm" type="button" data-logout>خروج</button></div></div>' +
-        stats +
-        '<div class="panel"><div class="panel__head"><p class="panel__title">الطلبات (' + list.length + ")</p>" +
-          '<div class="filters" style="margin:0">' + chips + "</div></div>" +
-          (rows || '<div class="empty"><div class="empty__ic">' + U.icon("box",34) + '</div><h3>مفيش طلبات في الحالة دي</h3></div>') +
-        "</div>" +
-      "</section>";
-  }
-
-  /* ---------------- حساب الموظف ---------------- */
-  function viewStaff() {
-    if (!S.user) { location.hash = "#/login"; return ""; }
-    if (S.user.role !== "staff") { location.hash = S.user.role === "admin" ? "#/admin" : "#/account"; return ""; }
-    var live = S.orders.filter(function (o) { return o.status === "paid" || o.status === "out"; });
-    var rows = live.map(function (o) {
-      return '<div class="ordrow">' +
-        '<div><p class="ordrow__id">' + o.code + " " + statusPill(o.status) + "</p>" +
-          '<p class="ordrow__cust">' + esc(o.name) + " · " + esc(o.phone) + "</p>" +
-          '<p class="ordrow__cust">' + esc(o.address) + "</p></div>" +
-        '<div class="ordrow__items">' + o.items.map(function (i) { return esc(i.name) + " × " + i.qty; }).join("<br>") + "</div>" +
-        '<div><p class="ordrow__sum">' + money(o.total) + "</p><p class=\"ordrow__cust\">" + payLabel(o.payment) + "</p></div>" +
-        '<div class="ordrow__acts"><button class="mini' + (o.ready ? "" : " mini--go") + '" type="button" data-ready="' + o.code + '">' +
-          (o.ready ? "جاهز ✓" : "تم التجهيز") + "</button></div></div>";
+    var dots = B.offers.map(function (o, i) {
+      return '<button type="button" data-slide="' + i + '" aria-label="' + t("عرض ", "Slide ") + (i + 1) + '" aria-current="' + (i === 0) + '"></button>';
     }).join("");
-    return '' +
-      '<section class="page wrap">' +
-        '<div class="page__head"><div><h1 class="page__title">طلبات تحت التحضير</h1>' +
-          '<p class="page__sub">الطلبات المدفوعة واللي في الطريق. علّم على الطلب لما تجهزه.</p></div>' +
-          '<button class="btn btn--ghost btn--sm" type="button" data-logout>خروج</button></div>' +
-        '<div class="note note--info">الموظف بيشوف الطلبات ويعلّم على التجهيز، وتغيير حالة الطلب نفسه من صلاحية الإدارة.</div>' +
-        '<div class="panel">' + (rows || '<div class="empty"><div class="empty__ic">' + U.icon("check",34) + '</div><h3>مفيش طلبات محتاجة تجهيز دلوقتي</h3></div>') + "</div>" +
-      "</section>";
+    return '<section class="hero wrap" aria-label="' + t("عروض النهاردة", "Today's offers") + '">' +
+      '<div class="hero__head"><div><p class="hero__hi"><span>' + t("أهلا بيك", "Welcome") + "</span></p>" +
+        '<h1 class="hero__title">' + t("أهلا بيك في سوبر ماركت البركة، دي عروض النهاردة", "Welcome to Al Baraka Supermarket. Here are today's offers") + "</h1></div>" +
+        '<div class="hero__meta"><span>' + t("تحديث العروض: ", "Offers updated: ") + "<b>" + t("كل يوم الصبح", "every morning") + "</b></span><span>·</span>" +
+          "<span>" + t("الفرع مفتوح لحد ", "Open until ") + "<b>" + t("١٢ بالليل", "midnight") + "</b></span></div></div>" +
+      '<div class="carousel" id="carousel"><div class="carousel__view"><div class="carousel__track" id="track">' + slides + "</div></div>" +
+        '<button class="carousel__nav carousel__nav--prev" type="button" data-slide-prev aria-label="' + t("العرض السابق", "Previous offer") + '">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+        '<button class="carousel__nav carousel__nav--next" type="button" data-slide-next aria-label="' + t("العرض اللي بعده", "Next offer") + '">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+        '<div class="carousel__dots" id="dots">' + dots + "</div></div>" +
+      '<div class="perks">' +
+        '<div class="perk"><span class="perk__ic">' + icon("truck", 19) + "</span><div><b>" + t("توصيل في ٤٥ دقيقة", "45-minute delivery") + "</b><span>" + t("داخل المنصورة", "inside Mansoura") + "</span></div></div>" +
+        '<div class="perk"><span class="perk__ic">' + icon("card", 19) + "</span><div><b>" + t("إنستاباي أو واتساب", "InstaPay or WhatsApp") + "</b><span>" + t("زي ما يريحك", "whatever suits you") + "</span></div></div>" +
+        '<div class="perk"><span class="perk__ic">' + icon("basket", 19) + "</span><div><b>" + t("توصيل مجاني", "Free delivery") + "</b><span>" + t("للطلبات فوق ٢٥٠ ج.م", "on orders over 250 EGP") + "</span></div></div>" +
+        '<div class="perk"><span class="perk__ic">' + icon("leaf", 19) + "</span><div><b>" + t("طازة كل يوم", "Fresh every day") + "</b><span>" + t("وردية الصبح", "morning delivery") + "</span></div></div>" +
+      "</div></section>";
   }
 
-  /* ---------------- الكاروسيل ---------------- */
-  var car = { i: 0, n: B.offers.length, timer: null };
-  function carouselGo(i) {
-    var track = $("#track");
-    if (!track) return;
-    car.i = (i + car.n) % car.n;
-    track.style.transform = "translateX(" + (-car.i * 100) + "%)";
-    $$("#dots button").forEach(function (b, k) { b.setAttribute("aria-current", k === car.i ? "true" : "false"); });
-  }
-  function carouselStart() {
-    carouselStop();
-    if (!$("#track")) return;
-    carouselGo(0);
-    car.timer = setInterval(function () { carouselGo(car.i + 1); }, 6500);
-    var box = $("#carousel");
-    if (box) {
-      box.addEventListener("mouseenter", carouselStop);
-      box.addEventListener("mouseleave", function () {
-        carouselStop();
-        car.timer = setInterval(function () { carouselGo(car.i + 1); }, 6500);
-      });
-    }
-  }
-  function carouselStop() { if (car.timer) { clearInterval(car.timer); car.timer = null; } }
-
-  /* ---------------- التوجيه ---------------- */
-  function route() {
-    var h = location.hash.replace(/^#/, "");
-    if (!h || h === "/") return { view: "home" };
-    var parts = h.split("/").filter(Boolean).map(function (p) { return decodeURIComponent(p); });
-    switch (parts[0]) {
-      case "c": return { view: "category", id: parts[1] };
-      case "categories": return { view: "categories" };
-      case "offers": return { view: "offers" };
-      case "cart": return { view: "cart" };
-      case "q": return { view: "search", term: parts.slice(1).join("/") };
-      case "order": return { view: "order", code: parts[1] };
-      case "login": return { view: "login" };
-      case "account": return { view: "account" };
-      case "admin": return { view: "admin" };
-      case "staff": return { view: "staff" };
-      case "how": return { view: "how" };
-      default: return { view: "404" };
-    }
+  /* ---------- خطوات الطلب ---------- */
+  function stepsSection() {
+    var steps = B.steps.map(function (s) {
+      return '<div class="step"><p class="step__n">' + (S.lang === "en" ? s.nEn : s.n) + "</p><h3>" +
+        esc(S.lang === "en" ? s.titleEn : s.title) + "</h3><p>" + esc(S.lang === "en" ? s.bodyEn : s.body) + "</p></div>";
+    }).join("");
+    return '<section class="sect wrap" id="how"><div class="order">' +
+      '<div class="order__head"><p class="order__label">' + t("الطلب والتوصيل", "Ordering and delivery") + "</p>" +
+        '<h2 class="order__title">' + t("تطلب إزاي؟ تلات خطوات وبيوصلك", "How to order: three steps and it is at your door") + "</h2>" +
+        '<p class="order__sub">' + t("الطلب بيوصلك في خلال ٤٥ دقيقة داخل المنصورة. التوصيل ١٥ ج.م، ومجاني لو الطلب فوق ٢٥٠ ج.م.",
+          "We deliver inside Mansoura within 45 minutes. Delivery is 15 EGP, free on orders over 250 EGP.") + "</p></div>" +
+      '<div class="steps">' + steps + "</div>" +
+      '<div class="paybox"><div class="pay"><h3><span class="pay__ic">' + icon("card", 18) + "</span> " + t("الدفع بإنستاباي", "Paying by InstaPay") + "</h3>" +
+        "<p>" + t("حوّل المبلغ على العنوان ده، وبعدها ابعت صورة التحويل على واتساب المتجر واكتب رقم الطلب. الطلب بيخرج أول ما التحويل يتأكد.",
+          "Transfer the amount to this address, then send the receipt to the store on WhatsApp with your order number. The order leaves as soon as the transfer clears.") + "</p>" +
+        '<div class="pay__id"><code>' + esc(B.brand.instapay) + '</code><button class="copy" type="button" data-copy="' + esc(B.brand.instapay) + '">' + t("انسخ", "Copy") + "</button></div></div>" +
+        '<div class="pay pay--wa"><h3><span class="pay__ic">' + icon("phone", 18) + "</span> " + t("أو كلّمنا واتساب", "Or talk to us on WhatsApp") + "</h3>" +
+        "<p>" + t("تبعتلنا الطلب على واتساب ونتفق معاك على طريقة الدفع والتوصيل.", "Send the order on WhatsApp and we will agree the payment and delivery with you.") + "</p>" +
+        '<a class="btn btn--wa btn--block" style="margin-top:12px" href="https://wa.me/' + B.brand.whatsapp + "?text=" +
+        encodeURIComponent(t("السلام عليكم، عايز أطلب من سوبر ماركت البركة", "Hello, I would like to order from Al Baraka Supermarket")) +
+        '" target="_blank" rel="noopener">' + t("افتح واتساب المتجر", "Open WhatsApp") + "</a></div></div>" +
+      "</div></section>";
   }
 
-  var TITLES = {
-    home: "سوبر ماركت البركة — بقالة الحي وتوصيل لباب البيت",
-    categories: "الأقسام — سوبر ماركت البركة",
-    offers: "عروض النهاردة — سوبر ماركت البركة",
-    cart: "السلة — سوبر ماركت البركة",
-    login: "الدخول — سوبر ماركت البركة",
-    account: "حسابي — سوبر ماركت البركة",
-    admin: "طلبات الفرع — سوبر ماركت البركة",
-    staff: "تحضير الطلبات — سوبر ماركت البركة"
-  };
-
-  function render() {
-    carouselStop();
-    var r = route(), html = "";
-    switch (r.view) {
-      case "home": html = U.viewHome(); break;
-      case "categories": html = U.viewCategories(); break;
-      case "category": html = U.viewCategory(r.id); break;
-      case "offers": html = U.viewOffers(); break;
-      case "cart": html = viewCart(); break;
-      case "search": html = U.viewSearch(r.term); break;
-      case "order": html = viewOrder(r.code); break;
-      case "login": html = viewLogin(); break;
-      case "account": html = viewAccount(); break;
-      case "admin": html = viewAdmin(); break;
-      case "staff": html = viewStaff(); break;
-      case "how": html = U.viewHome(); break;
-      case "404": html = U.viewNotFound(); break;
-      default: html = U.viewHome();
-    }
-    main.innerHTML = html;
-    document.title = TITLES[r.view] || "سوبر ماركت البركة";
-    U.paintCart();
-    if (r.view === "home" || r.view === "how") carouselStart();
-    if (r.view === "how") {
-      var how = $("#how");
-      if (how) { how.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    }
-    window.scrollTo(0, 0);
+  /* ---------- زيارة الفرع ---------- */
+  function visitSection() {
+    return '<section class="sect wrap"><div class="visit">' +
+      '<div class="visit__img"><img src="assets/img/storefront.webp" alt="' + t("واجهة سوبر ماركت البركة بالليل", "The Al Baraka Supermarket front at night") + '" loading="lazy" width="1400" height="788"></div>' +
+      '<div class="visit__body"><h2 class="visit__title">' + t("تعالى الفرع، أو خلّينا نوصّلك", "Come to the shop, or let us come to you") + "</h2>" +
+        '<ul class="visit__list">' +
+          '<li><span class="visit__ic">' + icon("pin", 18) + "</span><div><b>" + t("العنوان", "Address") + "</b>" + esc(t(B.brand.address, B.brand.addressEn)) + "</div></li>" +
+          '<li><span class="visit__ic">' + icon("clock", 18) + "</span><div><b>" + t("المواعيد", "Opening hours") + "</b>" + esc(t(B.brand.hours, B.brand.hoursEn)) + "</div></li>" +
+          '<li><span class="visit__ic">' + icon("phone", 18) + "</span><div><b>" + t("التليفون والواتساب", "Phone and WhatsApp") + "</b>" + t(B.brand.phoneAr, B.brand.phone) + "</div></li>" +
+          '<li><span class="visit__ic">' + icon("basket", 18) + "</span><div><b>" + t("الطلب", "Ordering") + "</b>" + t("الطلب أونلاين والتوصيل لحد باب البيت في ٤٥ دقيقة جوّه المنصورة.", "Order online and we deliver to your door in 45 minutes inside Mansoura.") + "</div></li>" +
+        "</ul>" +
+        '<div class="visit__btns"><a class="btn btn--primary" href="tel:+20' + B.brand.phone.slice(1) + '">' + t("اتصل بالفرع", "Call the shop") + "</a>" +
+          '<a class="btn btn--ghost" href="#/categories">' + t("اتفرج على الأقسام", "Browse the aisles") + "</a></div>" +
+      "</div></div></section>";
   }
 
-  /* ---------------- الأحداث ---------------- */
-  function findOrder(code) { return S.orders.filter(function (o) { return o.code === code; })[0]; }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-add],[data-qty],[data-del],[data-slide],[data-slide-prev],[data-slide-next],[data-copy],[data-login],[data-logout],[data-status],[data-ready],[data-filter],[data-reorder]");
-    if (!t) return;
-
-    if (t.hasAttribute("data-add")) {
-      e.preventDefault(); U.addToCart(t.getAttribute("data-add")); return;
-    }
-    if (t.hasAttribute("data-qty")) {
-      var id = t.getAttribute("data-qty"), step = Number(t.getAttribute("data-step"));
-      U.setQty(id, (S.cart[id] || 0) + step); return;
-    }
-    if (t.hasAttribute("data-del")) { U.setQty(t.getAttribute("data-del"), 0); return; }
-    if (t.hasAttribute("data-slide")) { carouselGo(Number(t.getAttribute("data-slide"))); return; }
-    if (t.hasAttribute("data-slide-prev")) { carouselGo(car.i - 1); return; }
-    if (t.hasAttribute("data-slide-next")) { carouselGo(car.i + 1); return; }
-    if (t.hasAttribute("data-copy")) {
-      var v = t.getAttribute("data-copy");
-      if (navigator.clipboard) navigator.clipboard.writeText(v);
-      toast("اتنسخ: <b>" + esc(v) + "</b>"); return;
-    }
-    if (t.hasAttribute("data-login")) { loginAs(t.getAttribute("data-login")); return; }
-    if (t.hasAttribute("data-logout")) { logout(); return; }
-    if (t.hasAttribute("data-status")) {
-      var o = findOrder(t.getAttribute("data-status"));
-      if (o && STATUS[o.status].next) {
-        o.status = STATUS[o.status].next;
-        U.saveOrders();
-        toast("الطلب <b>" + o.code + "</b> بقى: " + STATUS[o.status].label);
-        render();
-      }
-      return;
-    }
-    if (t.hasAttribute("data-ready")) {
-      var o2 = findOrder(t.getAttribute("data-ready"));
-      if (o2) { o2.ready = !o2.ready; U.saveOrders(); toast(o2.ready ? "الطلب اتعلّم إنه جاهز" : "اتشال علامة الجاهزية"); render(); }
-      return;
-    }
-    if (t.hasAttribute("data-filter")) { adminFilter = t.getAttribute("data-filter"); render(); return; }
-    if (t.hasAttribute("data-reorder")) {
-      var o3 = findOrder(t.getAttribute("data-reorder"));
-      if (o3) {
-        o3.items.forEach(function (i) { S.cart[i.id] = (S.cart[i.id] || 0) + i.qty; });
-        U.saveCart(); U.paintCart();
-        toast("الطلب اتحط في السلة تاني");
-        location.hash = "#/cart";
-      }
-      return;
-    }
-  });
-
-  document.addEventListener("submit", function (e) {
-    var f = e.target;
-    if (f.id === "checkout") {
-      e.preventDefault();
-      if (!f.checkValidity()) { f.reportValidity(); return; }
-      placeOrder(f);
-      return;
-    }
-    if (f.id === "search-form") {
-      e.preventDefault();
-      var q = String((f.querySelector("input[name=q]") || {}).value || "").trim();
-      location.hash = q ? "#/q/" + encodeURIComponent(q) : "#/categories";
-      return;
-    }
-    if (f.id === "signup") {
-      e.preventDefault();
-      if (!f.checkValidity()) { f.reportValidity(); return; }
-      var d = new FormData(f);
-      S.user = {
-        role: "customer", id: "c" + Date.now(), name: String(d.get("name") || "").trim() || "عميل جديد",
-        phone: String(d.get("phone") || "").trim(), address: String(d.get("address") || "").trim(), loyalty: false
-      };
-      U.saveUser(); U.paintCart();
-      toast("أهلا بيك في البركة، <b>" + esc(S.user.name) + "</b>");
-      location.hash = "#/account";
-      return;
-    }
-  });
-
-  document.addEventListener("change", function (e) {
-    if (e.target && e.target.name === "pay") {
-      $$(".payopt").forEach(function (l) { l.classList.toggle("is-on", !!l.querySelector("input:checked")); });
-    }
-  });
-
-  var lastY = 0;
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY || 0;
-    var head = $("#head");
-    if (head) head.classList.toggle("is-stuck", y > 8);
-    lastY = y;
-  }, { passive: true });
-
-  /* ---------------- التشغيل ---------------- */
-  function boot() {
-    var fc = $("#foot-cats");
-    if (fc) {
-      fc.innerHTML = B.categories.map(function (c) {
-        return '<li><a href="#/c/' + c.id + '">' + esc(c.name) + "</a></li>";
-      }).join("") + '<li><a href="#/offers">عروض النهاردة</a></li>';
-    }
-    render();
-    window.addEventListener("hashchange", render);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  window.BARAKA_VIEWS = { STATUS: STATUS, FLOW: FLOW, stLabel: stLabel, nextLabel: nextLabel, payLabel: payLabel,
+    when: when, statusPill: statusPill, track: track, paintTop: paintTop, paintHead: paintHead, paintFoot: paintFoot,
+    productCard: productCard, categoryCard: categoryCard, carousel: carousel, stepsSection: stepsSection, visitSection: visitSection };
 })();
