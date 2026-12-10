@@ -20,21 +20,27 @@
   }
 
   function viewLogin() {
-    var accounts = [
-      { k: "c1", t: t("حساب عميل", "Customer account"), d: t("أحمد سمير · عنده طلبات قديمة وحالة كل طلب", "Ahmed Samir · has past orders and their status"), ic: "user" },
-      { k: "a1", t: t("حساب الإدارة", "Office account"), d: t("إدارة البركة · بتتابع الطلبات وتغيّر حالتها", "Al Baraka office · follows orders and moves them along"), ic: "box" },
-      { k: "s1", t: t("حساب موظف الفرع", "Shop staff account"), d: t("محمود عبد الله · بيشوف الطلبات ويجهّزها", "Mahmoud Abdallah · sees orders and packs them"), ic: "store" }
-    ].map(function (a) {
-      return '<button class="acc" type="button" data-login="' + a.k + '"><span class="acc__av">' + icon(a.ic, 19) + "</span>" +
-        '<span><span class="acc__t">' + a.t + '</span><span class="acc__d">' + a.d + "</span></span>" +
-        '<span class="acc__go" aria-hidden="true">←</span></button>';
-    }).join("");
+    var roles =
+      '<button class="role" type="button" data-login="c1">' +
+        '<span class="role__ic role__ic--cust">' + icon("user", 24) + "</span>" +
+        '<span class="role__t">' + t("دخول كعميل", "Sign in as a customer") + "</span>" +
+        '<span class="role__d">' + t("أحمد سمير · عنده طلبات قديمة وحالة كل طلب، وعرض العميل الدايم",
+          "Ahmed Samir · past orders with their status, and the regular-customer offer") + "</span>" +
+        '<span class="role__go">' + t("دخول بضغطة واحدة", "One-click sign in") + ' <span aria-hidden="true">←</span></span></button>' +
+      '<button class="role role--mgr" type="button" data-login="a1">' +
+        '<span class="role__ic role__ic--mgr">' + icon("store", 24) + "</span>" +
+        '<span class="role__t">' + t("دخول كمدير", "Sign in as the manager") + "</span>" +
+        '<span class="role__d">' + t("إدارة البركة · تتابع الطلبات، وتضيف منتجات وتغيّر الأسعار وعروض الرئيسية",
+          "Al Baraka office · follow orders, add products and change prices and home banners") + "</span>" +
+        '<span class="role__go">' + t("دخول بضغطة واحدة", "One-click sign in") + ' <span aria-hidden="true">←</span></span></button>';
 
     return '<section class="page wrap"><div class="auth"><div class="auth__card">' +
-      '<h1 class="auth__title">' + t("ادخل على حسابك", "Sign in to your account") + "</h1>" +
-      '<p class="auth__sub">' + t("اختار حساب من الحسابات الجاهزة على المتجر، وتشوف طلباتك أو تدير طلبات الفرع.",
-        "Pick one of the accounts ready on the store to see your orders or run the shop's orders.") + "</p>" +
-      '<div class="accounts">' + accounts + "</div>" +
+      '<h1 class="auth__title">' + t("ادخل على المتجر", "Sign in to the store") + "</h1>" +
+      '<p class="auth__sub">' + t("اختار نوع الدخول: عميل بيطلب، أو مدير بيدير المتجر والطلبات. مفيش بيانات مطلوبة، كل حساب بيدخل بضغطة واحدة.",
+        "Choose how to sign in: a customer who orders, or the manager who runs the store and its orders. No details needed, each account signs in with one click.") + "</p>" +
+      '<div class="roles">' + roles + "</div>" +
+      '<div class="roleextra"><button class="mini" type="button" data-login="s1">' + t("دخول كموظف فرع", "Sign in as shop staff") + "</button>" +
+        '<span class="roleextra__d">' + t("محمود عبد الله · بيشوف الطلبات ويجهّزها", "Mahmoud Abdallah · sees orders and packs them") + "</span></div>" +
       '<div class="sep">' + t("أو اعمل حساب جديد", "or create an account") + "</div>" +
       '<form id="signup"><div class="field"><label for="su-name">' + t("الاسم", "Name") + '</label><input id="su-name" name="name" required placeholder="' + t("اسمك", "Your name") + '"></div>' +
         '<div class="field"><label for="su-phone">' + t("رقم الموبايل", "Mobile number") + '</label><input id="su-phone" name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
@@ -125,7 +131,8 @@
 
     return '<section class="page wrap"><div class="page__head"><div><h1 class="page__title">' + t("طلبات الفرع", "Shop orders") + "</h1>" +
       '<p class="page__sub">' + t("كل طلب جاي من الموقع، وحالته، والخطوة اللي بعدها.", "Every order from the site, its status, and the next step.") + "</p></div>" +
-      '<div style="display:flex;gap:8px"><a class="btn btn--ghost btn--sm" href="#/">' + t("المتجر", "Store") + '</a>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn--primary btn--sm" href="#/manage">' + t("إدارة المتجر", "Manage store") + '</a>' +
+      '<a class="btn btn--ghost btn--sm" href="#/">' + t("المتجر", "Store") + '</a>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-logout>' + t("خروج", "Sign out") + "</button></div></div>" + stats +
       '<div class="panel"><div class="panel__head"><p class="panel__title">' + t("الطلبات", "Orders") + " (" + num(list.length) + ')</p><div class="filters" style="margin:0">' + chips + "</div></div>" +
       (rows || '<div class="empty"><div class="empty__ic">' + icon("box", 34) + "</div><h3>" + t("مفيش طلبات في الحالة دي", "No orders in this state") + "</h3></div>") + "</div></section>";
