@@ -121,7 +121,7 @@
       '<div class="cat__img"><img src="' + c.img + '" alt="' + esc(cName(c)) + '" loading="lazy" width="600" height="450">' +
         '<span class="cat__ic cat__ic--' + c.id + '">' + icon(c.icon, 18) + "</span></div>" +
       '<div class="cat__body"><p class="cat__name">' + esc(cName(c)) + '</p><p class="cat__note">' + esc(cNote(c)) + "</p>" +
-        '<p class="cat__count">' + t(num(n) + " منتج", num(n) + (n === 1 ? " product" : " products")) + "</p></div></a>";
+        '<p class="cat__count"><b>' + num(n) + "</b> " + (n === 1 ? t("صنف", "product") : t("أصناف", "products")) + "</p></div></a>";
   }
 
   /* ---------- الكاروسيل ---------- */
