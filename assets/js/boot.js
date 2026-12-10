@@ -1,7 +1,7 @@
 /* سوبر ماركت البركة — التوجيه والتشغيل */
 (function () {
   "use strict";
-  var U = window.BARAKA_UI, V = window.BARAKA_VIEWS, P = window.BARAKA_PAGES, N = window.BARAKA_PANEL, B = U.B, S = U.S;
+  var U = window.BARAKA_UI, V = window.BARAKA_VIEWS, P = window.BARAKA_PAGES, N = window.BARAKA_PANEL, M = window.BARAKA_MANAGE, B = U.B, S = U.S;
   var t = U.t, esc = U.esc, money = U.money, num = U.num;
   var $ = U.$, $$ = U.$$;
   var main = $("#main");
@@ -18,6 +18,7 @@
   function carouselStop() { if (car.timer) { clearInterval(car.timer); car.timer = null; } }
   function carouselStart() {
     carouselStop();
+    car.n = B.offers.length;
     if (!$("#track")) return;
     carouselGo(0);
     car.timer = setInterval(function () { carouselGo(car.i + 1); }, 6500);
@@ -46,6 +47,7 @@
       case "login": return { view: "login" };
       case "account": return { view: "account" };
       case "admin": return { view: "admin" };
+      case "manage": return { view: "manage" };
       case "staff": return { view: "staff" };
       case "how": return { view: "how" };
       default: return { view: "404" };
@@ -62,6 +64,7 @@
       login: t("الدخول · ", "Sign in · ") + b,
       account: t("حسابي · ", "My account · ") + b,
       admin: t("طلبات الفرع · ", "Shop orders · ") + b,
+      manage: t("إدارة المتجر · ", "Manage store · ") + b,
       staff: t("تحضير الطلبات · ", "Packing · ") + b
     };
     return map[r.view] || b;
@@ -82,6 +85,7 @@
       case "login": html = N.viewLogin(); break;
       case "account": html = N.viewAccount(); break;
       case "admin": html = N.viewAdmin(); break;
+      case "manage": html = M.viewManage(); break;
       case "staff": html = N.viewStaff(); break;
       case "how": html = P.viewHome(); break;
       case "404": html = P.viewNotFound(); break;
@@ -121,7 +125,7 @@
       render();
       return;
     }
-    var el = e.target.closest("[data-add],[data-qty],[data-del],[data-slide],[data-slide-prev],[data-slide-next],[data-copy],[data-login],[data-logout],[data-status],[data-ready],[data-filter],[data-reorder]");
+    var el = e.target.closest("[data-add],[data-qty],[data-del],[data-slide],[data-slide-prev],[data-slide-next],[data-copy],[data-login],[data-logout],[data-status],[data-ready],[data-filter],[data-reorder],[data-new-prod],[data-edit-prod],[data-del-prod],[data-edit-offer],[data-cancel-edit],[data-reset-catalog]");
     if (!el) return;
 
     if (el.hasAttribute("data-add")) { e.preventDefault(); U.addToCart(el.getAttribute("data-add")); return; }
@@ -160,6 +164,18 @@
       return;
     }
     if (el.hasAttribute("data-filter")) { N.adminFilter(el.getAttribute("data-filter")); render(); return; }
+    if (el.hasAttribute("data-new-prod")) { M.setEditP("new"); render(); return; }
+    if (el.hasAttribute("data-edit-prod")) { M.setEditP(el.getAttribute("data-edit-prod")); render(); return; }
+    if (el.hasAttribute("data-del-prod")) {
+      if (window.confirm(t("متأكد إنك عايز تمسح المنتج ده؟", "Delete this product?"))) M.delProduct(el.getAttribute("data-del-prod"));
+      return;
+    }
+    if (el.hasAttribute("data-edit-offer")) { M.setEditO(el.getAttribute("data-edit-offer")); render(); return; }
+    if (el.hasAttribute("data-cancel-edit")) { M.setEditP(null); M.setEditO(null); render(); return; }
+    if (el.hasAttribute("data-reset-catalog")) {
+      if (window.confirm(t("هترجع بيانات المتجر الأصلية وتضيع التعديلات. نكمل؟", "This restores the original store data and drops your edits. Continue?"))) M.resetCatalog();
+      return;
+    }
     if (el.hasAttribute("data-reorder")) {
       var o3 = findOrder(el.getAttribute("data-reorder"));
       if (o3) {
@@ -180,6 +196,8 @@
       P.placeOrder(f);
       return;
     }
+    if (f.id === "prod-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveProduct(f); return; }
+    if (f.id === "offer-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveOffer(f); return; }
     if (f.id === "search-form") {
       e.preventDefault();
       var q = String((f.querySelector("input[name=q]") || {}).value || "").trim();
