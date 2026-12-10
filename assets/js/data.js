@@ -79,13 +79,17 @@ window.BARAKA = {
     { id: "b3", cat: "drinks", name: "عصير برتقال", nameEn: "Orange juice", unit: "١ لتر", unitEn: "1 L", price: 45 },
     { id: "b4", cat: "drinks", name: "مشروب غازي كولا", nameEn: "Cola", unit: "١ لتر", unitEn: "1 L", price: 35 },
     { id: "b5", cat: "drinks", name: "شاي مثلج ليمون", nameEn: "Iced lemon tea", unit: "٣٣٠ مل", unitEn: "330 ml", price: 22 },
+    { id: "b6", cat: "drinks", name: "عصير تفاح", nameEn: "Apple juice", unit: "١ لتر", unitEn: "1 L", price: 42 },
+    { id: "b7", cat: "drinks", name: "مشروب طاقة", nameEn: "Energy drink", unit: "٢٥٠ مل", unitEn: "250 ml", price: 25 },
 
     /* منظفات وورق */
     { id: "c1", cat: "cleaning", name: "سائل أطباق", nameEn: "Dishwashing liquid", unit: "١ لتر", unitEn: "1 L", price: 65 },
     { id: "c2", cat: "cleaning", name: "كلور", nameEn: "Bleach", unit: "١ لتر", unitEn: "1 L", price: 30 },
     { id: "c3", cat: "cleaning", name: "مسحوق غسيل أوتوماتيك", nameEn: "Automatic washing powder", unit: "٣ كجم", unitEn: "3 kg", price: 220 },
     { id: "c4", cat: "cleaning", name: "صابون قطع", nameEn: "Bar soap", unit: "٦ قطع", unitEn: "6 bars", price: 75 },
-    { id: "c5", cat: "cleaning", name: "مناديل ورقية", nameEn: "Paper tissues", unit: "٥ علب", unitEn: "5 boxes", price: 60 }
+    { id: "c5", cat: "cleaning", name: "مناديل ورقية", nameEn: "Paper tissues", unit: "٥ علب", unitEn: "5 boxes", price: 60 },
+    { id: "c6", cat: "cleaning", name: "منظف أرضيات", nameEn: "Floor cleaner", unit: "١ لتر", unitEn: "1 L", price: 55 },
+    { id: "c7", cat: "cleaning", name: "معطر جو", nameEn: "Air freshener", unit: "٣٠٠ مل", unitEn: "300 ml", price: 45 }
   ],
 
   offers: [
