@@ -480,3 +480,29 @@ ul{padding:0;list-style:none}
 @media (max-width:680px){[dir="ltr"] .carousel__dots{right:20px;left:auto}}
 
 .cartbtn__count[hidden],.dots[hidden]{display:none}
+
+/* ---------- اختيار نوع الدخول ---------- */
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0 16px}
+.role{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:start;background:var(--card);border:1.5px solid var(--line-soft);border-radius:16px;padding:18px;cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s;font:inherit;color:inherit}
+.role:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--green)}
+.role__ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#eef4ee;color:var(--green);margin-bottom:4px}
+.role--mgr .role__ic{background:#0d4a2e;color:#f4a62a}
+.role__t{font-size:16px;font-weight:700}
+.role__d{font-size:12.5px;color:var(--muted);line-height:1.55}
+.role__go{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--green);display:inline-flex;align-items:center;gap:5px}
+.roleextra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.roleextra__d{font-size:12px;color:var(--muted)}
+@media (max-width:640px){.roles{grid-template-columns:1fr}}
+
+/* ---------- إدارة المتجر ---------- */
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:center;gap:12px;border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;background:var(--card)}
+.mrow__main{flex:1;min-width:0}
+.mrow__name{font-weight:600;font-size:14px}
+.mrow__meta{font-size:12px;color:var(--muted);margin-top:2px}
+.mrow__price{font-weight:700;font-size:14px;white-space:nowrap}
+.mrow__price s{font-weight:400;font-size:12px;color:var(--muted);margin-inline-start:4px}
+.mrow__acts{display:flex;gap:6px}
+.mini--del{color:#a33;border-color:#e6c9c9}
+.mform{background:var(--card);border:1.5px solid var(--green);border-radius:16px;padding:16px;margin-bottom:18px}
+.mform__head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
