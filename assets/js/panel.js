@@ -11,7 +11,7 @@
     if (!u) return;
     S.user = u; U.saveUser(); U.paintCart();
     U.toast(t("أهلا <b>" + esc(U.uName(u)) + "</b>", "Welcome, <b>" + esc(U.uName(u)) + "</b>"));
-    location.hash = u.role === "customer" ? "#/account" : (u.role === "admin" ? "#/admin" : "#/staff");
+    location.hash = u.role === "admin" ? "#/admin" : "#/account";
   }
   function logout() {
     S.user = null; U.saveUser(); U.paintCart();
@@ -39,8 +39,6 @@
       '<p class="auth__sub">' + t("اختار نوع الدخول: عميل بيطلب، أو مدير بيدير المتجر والطلبات. مفيش بيانات مطلوبة، كل حساب بيدخل بضغطة واحدة.",
         "Choose how to sign in: a customer who orders, or the manager who runs the store and its orders. No details needed, each account signs in with one click.") + "</p>" +
       '<div class="roles">' + roles + "</div>" +
-      '<div class="roleextra"><button class="mini" type="button" data-login="s1">' + t("دخول كموظف فرع", "Sign in as shop staff") + "</button>" +
-        '<span class="roleextra__d">' + t("محمود عبد الله · بيشوف الطلبات ويجهّزها", "Mahmoud Abdallah · sees orders and packs them") + "</span></div>" +
       '<div class="sep">' + t("أو اعمل حساب جديد", "or create an account") + "</div>" +
       '<form id="signup"><div class="field"><label for="su-name">' + t("الاسم", "Name") + '</label><input id="su-name" name="name" required placeholder="' + t("اسمك", "Your name") + '"></div>' +
         '<div class="field"><label for="su-phone">' + t("رقم الموبايل", "Mobile number") + '</label><input id="su-phone" name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
@@ -60,7 +58,6 @@
   function viewAccount() {
     if (!S.user) { location.hash = "#/login"; return ""; }
     if (S.user.role === "admin") { location.hash = "#/admin"; return ""; }
-    if (S.user.role === "staff") { location.hash = "#/staff"; return ""; }
     var mine = S.orders.filter(function (o) { return o.customerId === S.user.id; });
     function iName(i) { return S.lang === "en" && i.nameEn ? i.nameEn : i.name; }
     var cards = mine.map(function (o) {
@@ -133,33 +130,16 @@
       '<p class="page__sub">' + t("كل طلب جاي من الموقع، وحالته، والخطوة اللي بعدها.", "Every order from the site, its status, and the next step.") + "</p></div>" +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn--primary btn--sm" href="#/manage">' + t("إدارة المتجر", "Manage store") + '</a>' +
       '<a class="btn btn--ghost btn--sm" href="#/">' + t("المتجر", "Store") + '</a>' +
-      '<button class="btn btn--ghost btn--sm" type="button" data-logout>' + t("خروج", "Sign out") + "</button></div></div>" + stats +
+      '<button class="btn btn--ghost btn--sm" type="button" data-logout>' + t("خروج", "Sign out") + "</button></div></div>" +
+      '<a class="managebar" href="#/manage"><span class="managebar__ic">' + icon("store", 22) + "</span>" +
+        "<span><span class=\"managebar__t\">" + t("عدّل المتجر من هنا", "Edit the store from here") + "</span>" +
+        '<span class="managebar__d">' + t("تضيف منتج جديد، تغيّر سعر، تعدّل بيانات منتج، وتغيّر عروض النهاردة اللي في الرئيسية.",
+          "Add a product, change a price, edit a product, and change today's banners on the home page.") + "</span></span>" +
+        '<span class="managebar__go">' + t("افتح التعديل", "Open editor") + ' <span aria-hidden="true">←</span></span></a>' + stats +
       '<div class="panel"><div class="panel__head"><p class="panel__title">' + t("الطلبات", "Orders") + " (" + num(list.length) + ')</p><div class="filters" style="margin:0">' + chips + "</div></div>" +
       (rows || '<div class="empty"><div class="empty__ic">' + icon("box", 34) + "</div><h3>" + t("مفيش طلبات في الحالة دي", "No orders in this state") + "</h3></div>") + "</div></section>";
   }
 
-  function viewStaff() {
-    if (!S.user) { location.hash = "#/login"; return ""; }
-    if (S.user.role !== "staff") { location.hash = S.user.role === "admin" ? "#/admin" : "#/account"; return ""; }
-    function iName(i) { return S.lang === "en" && i.nameEn ? i.nameEn : i.name; }
-    var live = S.orders.filter(function (o) { return o.status === "paid" || o.status === "out"; });
-    var rows = live.map(function (o) {
-      return '<div class="ordrow"><div><p class="ordrow__id">' + o.code + " " + V.statusPill(o.status) + "</p>" +
-        '<p class="ordrow__cust">' + esc(o.name) + " · " + esc(o.phone) + "</p>" +
-        '<p class="ordrow__cust">' + esc(U.addr(o)) + "</p></div>" +
-        '<div class="ordrow__items">' + o.items.map(function (i) { return esc(iName(i)) + " × " + num(i.qty); }).join("<br>") + "</div>" +
-        '<div><p class="ordrow__sum">' + money(o.total) + '</p><p class="ordrow__cust">' + V.payLabel(o.payment) + "</p></div>" +
-        '<div class="ordrow__acts"><button class="mini' + (o.ready ? "" : " mini--go") + '" type="button" data-ready="' + o.code + '">' +
-          (o.ready ? t("جاهز ✓", "Packed ✓") : t("تم التجهيز", "Mark packed")) + "</button></div></div>";
-    }).join("");
-    return '<section class="page wrap"><div class="page__head"><div><h1 class="page__title">' + t("طلبات تحت التحضير", "Orders to pack") + "</h1>" +
-      '<p class="page__sub">' + t("الطلبات المدفوعة واللي في الطريق. علّم على الطلب لما تجهزه.", "Paid and out-for-delivery orders. Mark one as packed when it is ready.") + "</p></div>" +
-      '<button class="btn btn--ghost btn--sm" type="button" data-logout>' + t("خروج", "Sign out") + "</button></div>" +
-      '<div class="note note--info">' + t("الموظف بيشوف الطلبات ويعلّم على التجهيز، وتغيير حالة الطلب نفسه من صلاحية الإدارة.",
-        "Staff see orders and mark them packed; changing an order's status is the office's job.") + "</div>" +
-      '<div class="panel">' + (rows || '<div class="empty"><div class="empty__ic">' + icon("check", 34) + "</div><h3>" + t("مفيش طلبات محتاجة تجهيز دلوقتي", "Nothing to pack right now") + "</h3></div>") + "</div></section>";
-  }
-
-  window.BARAKA_PANEL = { viewLogin: viewLogin, viewAccount: viewAccount, viewAdmin: viewAdmin, viewStaff: viewStaff,
+  window.BARAKA_PANEL = { viewLogin: viewLogin, viewAccount: viewAccount, viewAdmin: viewAdmin,
     loginAs: loginAs, logout: logout, adminFilter: function (v) { if (v) adminFilter = v; return adminFilter; } };
 })();

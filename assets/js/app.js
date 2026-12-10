@@ -10,16 +10,6 @@
 
   /* ---------- الرئيسية ---------- */
   function viewHome() {
-    var blocks = B.categories.map(function (c) {
-      var ps = B.products.filter(function (p) { return p.cat === c.id; });
-      return '<div class="catblock"><div class="catblock__head">' +
-        '<span class="catblock__ic cat__ic--' + c.id + '">' + icon(c.icon, 20) + "</span>" +
-        '<div><p class="catblock__t">' + esc(cName(c)) + '</p><p class="catblock__n">' +
-          t(num(ps.length) + " منتج · ", num(ps.length) + " products · ") + esc(cNote(c)) + "</p></div>" +
-        '<a class="catblock__more" href="#/c/' + c.id + '">' + t("كل القسم", "Whole aisle") + ' <span aria-hidden="true">←</span></a></div>' +
-        '<div class="prods">' + ps.slice(0, 4).map(V.productCard).join("") + "</div></div>";
-    }).join("");
-
     return V.carousel() +
       '<section class="sect wrap"><div class="sect__head"><div><p class="sect__label">' + t("أقسام المتجر", "The aisles") + "</p>" +
         '<h2 class="sect__title">' + t("كل حاجة في البيت، في مكان واحد", "Everything for the house, in one place") + "</h2>" +
@@ -27,11 +17,7 @@
           "Seven aisles covering the whole kitchen, from produce, milk and cheese to halva, ice cream and cleaning.") + "</p></div>" +
         '<a class="sect__link" href="#/categories">' + t("شوف كل الأقسام", "See all aisles") + ' <span aria-hidden="true">←</span></a></div>' +
         '<div class="cats">' + B.categories.map(V.categoryCard).join("") + "</div></section>" +
-      '<section class="sect wrap"><div class="sect__head"><div><p class="sect__label">' + t("الأقسام والأسعار", "Aisles and prices") + "</p>" +
-        '<h2 class="sect__title">' + t("اللي عندنا النهاردة، بأسعاره", "What we have today, with prices") + "</h2>" +
-        '<p class="sect__sub">' + t("الأسعار محدّثة، واللي عليه «عرض» سعره نازل النهاردة.", "Prices are current, and anything marked offer is reduced today.") + "</p></div>" +
-        '<a class="sect__link" href="#/offers">' + t("عروض النهاردة", "Today's offers") + ' <span aria-hidden="true">←</span></a></div>' +
-        blocks + "</section>" + V.stepsSection() + V.visitSection();
+      V.stepsSection() + V.visitSection();
   }
 
   function viewCategories() {

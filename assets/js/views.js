@@ -70,6 +70,7 @@
           '<a href="#/offers">' + t("العروض", "Offers") + "</a>" +
           '<a href="#/account" id="nav-account">' + t("دخول", "Sign in") + "</a>" +
         "</nav>" +
+        (S.user ? '<button class="head__out" type="button" data-logout>' + icon("user", 15) + t("خروج", "Sign out") + "</button>" : "") +
         '<button class="lang" type="button" id="lang-btn" aria-label="' + t("Switch to English", "التبديل للعربية") + '">' + other + "</button>" +
         '<a class="cartbtn" href="#/cart" aria-label="' + t("سلة الطلبات", "Shopping cart") + '">' + icon("basket", 20) +
           '<span class="cartbtn__txt">' + t("السلة", "Cart") + '</span><span class="cartbtn__count" id="cart-count" hidden>0</span></a>' +

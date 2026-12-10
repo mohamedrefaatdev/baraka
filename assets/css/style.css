@@ -506,3 +506,14 @@ ul{padding:0;list-style:none}
 .mini--del{color:#a33;border-color:#e6c9c9}
 .mform{background:var(--card);border:1.5px solid var(--green);border-radius:16px;padding:16px;margin-bottom:18px}
 .mform__head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+
+/* ---------- خروج واضح + مدخل التعديل ---------- */
+.head__out{display:inline-flex;align-items:center;gap:6px;border:1px solid #e2c7c7;background:#fff;color:#a33;border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:background .16s,border-color .16s}
+.head__out:hover{background:#fdf2f2;border-color:#d9a9a9}
+.managebar{display:flex;align-items:center;gap:13px;background:linear-gradient(160deg,#0d4a2e,#16643f);color:#fff;border-radius:16px;padding:15px 17px;margin:0 0 18px;text-decoration:none;box-shadow:var(--shadow-sm)}
+.managebar:hover{color:#fff}
+.managebar__ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);color:#f4a62a;flex:0 0 auto}
+.managebar__t{display:block;font-weight:700;font-size:15px}
+.managebar__d{display:block;font-size:12.5px;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.5}
+.managebar__go{margin-inline-start:auto;font-weight:700;font-size:13px;color:#f4a62a;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+@media (max-width:640px){.managebar__go{display:none}}

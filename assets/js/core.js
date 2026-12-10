@@ -83,8 +83,7 @@
   /* ---------- الحسابات التجريبية ---------- */
   var DEMO = {
     c1: { role: "customer", id: "c1", name: "أحمد سمير", nameEn: "Ahmed Samir", phone: "01001234567", loyalty: true },
-    a1: { role: "admin", id: "a1", name: "إدارة البركة", nameEn: "Al Baraka office", phone: "01501765575" },
-    s1: { role: "staff", id: "s1", name: "محمود عبد الله", nameEn: "Mahmoud Abdallah", phone: "01009876543" }
+    a1: { role: "admin", id: "a1", name: "إدارة البركة", nameEn: "Al Baraka office", phone: "01501765575" }
   };
   function uName(u) { return u && S.lang === "en" && u.nameEn ? u.nameEn : (u ? u.name : ""); }
 

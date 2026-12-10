@@ -48,7 +48,6 @@
       case "account": return { view: "account" };
       case "admin": return { view: "admin" };
       case "manage": return { view: "manage" };
-      case "staff": return { view: "staff" };
       case "how": return { view: "how" };
       default: return { view: "404" };
     }
@@ -65,7 +64,6 @@
       account: t("حسابي · ", "My account · ") + b,
       admin: t("طلبات الفرع · ", "Shop orders · ") + b,
       manage: t("إدارة المتجر · ", "Manage store · ") + b,
-      staff: t("تحضير الطلبات · ", "Packing · ") + b
     };
     return map[r.view] || b;
   }
@@ -86,7 +84,6 @@
       case "account": html = N.viewAccount(); break;
       case "admin": html = N.viewAdmin(); break;
       case "manage": html = M.viewManage(); break;
-      case "staff": html = N.viewStaff(); break;
       case "how": html = P.viewHome(); break;
       case "404": html = P.viewNotFound(); break;
       default: html = P.viewHome();
