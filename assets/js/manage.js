@@ -32,7 +32,7 @@
     if (!p) return "";
     var isNew = !p.id;
     return '<form id="prod-form" class="mform">' +
-      '<input type="hidden" name="id" value="' + esc(p.id || "") + '">' +
+      '<input type="hidden" name="pid" value="' + esc(p.id || "") + '">' +
       '<div class="mform__head"><p class="panel__title">' + (isNew ? t("منتج جديد", "New product") : t("تعديل: ", "Editing: ") + esc(pName(p))) +
         '<button class="mini" type="button" data-cancel-edit>' + t("إلغاء", "Cancel") + "</button></div>" +
       '<div class="fields-2">' +
@@ -55,7 +55,7 @@
     var o = editO ? B.offers.filter(function (x) { return x.id === editO; })[0] : null;
     if (!o) return "";
     return '<form id="offer-form" class="mform">' +
-      '<input type="hidden" name="id" value="' + esc(o.id) + '">' +
+      '<input type="hidden" name="oid" value="' + esc(o.id) + '">' +
       '<div class="mform__head"><p class="panel__title">' + t("تعديل بانر: ", "Editing banner: ") + esc(S.lang === "en" ? o.titleEn : o.title) +
         '<button class="mini" type="button" data-cancel-edit>' + t("إلغاء", "Cancel") + "</button></div>" +
       '<div class="fields-2">' +
@@ -121,7 +121,7 @@
     var price = Math.round(Number(d.get("price")) || 0);
     if (!price) { U.toast(t("اكتب سعر صحيح", "Enter a valid price")); return; }
     var oldv = Math.round(Number(d.get("old")) || 0);
-    var id = String(d.get("id") || "").trim();
+    var id = String(d.get("pid") || "").trim();
     var obj = {
       id: id || U.nextId(String(d.get("cat") || "grocery")),
       cat: String(d.get("cat") || "grocery"),
@@ -145,7 +145,7 @@
 
   function saveOffer(f) {
     var d = new FormData(f);
-    var id = String(d.get("id") || "");
+    var id = String(d.get("oid") || "");
     var o = B.offers.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
     o.kicker = String(d.get("kicker") || "").trim();

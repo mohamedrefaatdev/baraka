@@ -187,21 +187,22 @@
 
   document.addEventListener("submit", function (e) {
     var f = e.target;
-    if (f.id === "checkout") {
+    var fid = f.getAttribute ? (f.getAttribute("id") || "") : "";
+    if (fid === "checkout") {
       e.preventDefault();
       if (!f.checkValidity()) { f.reportValidity(); return; }
       P.placeOrder(f);
       return;
     }
-    if (f.id === "prod-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveProduct(f); return; }
-    if (f.id === "offer-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveOffer(f); return; }
-    if (f.id === "search-form") {
+    if (fid === "prod-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveProduct(f); return; }
+    if (fid === "offer-form") { e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } M.saveOffer(f); return; }
+    if (fid === "search-form") {
       e.preventDefault();
       var q = String((f.querySelector("input[name=q]") || {}).value || "").trim();
       location.hash = q ? "#/q/" + encodeURIComponent(q) : "#/categories";
       return;
     }
-    if (f.id === "signup") {
+    if (fid === "signup") {
       e.preventDefault();
       if (!f.checkValidity()) { f.reportValidity(); return; }
       var d = new FormData(f);
